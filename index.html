@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Рамадан Трекер</title>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e14;
+    --card: #131920;
+    --card2: #1a2232;
+    --gold: #c9a84c;
+    --gold2: #f0c84a;
+    --green: #27ae60;
+    --green2: #2ecc71;
+    --text: #e6edf3;
+    --muted: #6e7f96;
+    --border: #222d3d;
+    --tap: #0f1820;
+    --red: #f85149;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse at 15% 10%, rgba(201,168,76,0.07) 0%, transparent 50%),
+      radial-gradient(ellipse at 85% 90%, rgba(26,188,156,0.05) 0%, transparent 50%);
+  }
+
+  /* ── HEADER ── */
+  .header { text-align: center; padding: 36px 20px 16px; }
+  .moon {
+    font-size: 52px; display: block; line-height: 1; margin-bottom: 8px;
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    animation: glow 3s ease-in-out infinite alternate;
+  }
+  @keyframes glow {
+    from { filter: drop-shadow(0 0 8px rgba(201,168,76,0.3)); }
+    to   { filter: drop-shadow(0 0 26px rgba(201,168,76,0.75)); }
+  }
+  .header h1 {
+    font-family: 'Amiri', serif; font-size: 2.4rem;
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    letter-spacing: 2px;
+  }
+  .header p { color: var(--muted); margin-top: 4px; font-size: 0.88rem; letter-spacing: 1px; }
+
+  .container { max-width: 700px; margin: 0 auto; padding: 0 16px 80px; }
+
+  /* ── STATS ── */
+  .stats-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px 10px; text-align: center; position: relative; overflow: hidden;
+  }
+  .stat-card::after {
+    content: ''; position: absolute; bottom: 0; left: 20%; right: 20%; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent); border-radius: 999px;
+  }
+  .stat-num { font-family: 'Amiri', serif; font-size: 2rem; color: var(--gold2); display: block; line-height: 1; }
+  .stat-label { font-size: 0.7rem; color: var(--muted); margin-top: 5px; text-transform: uppercase; letter-spacing: 0.8px; }
+
+  /* ── SECTION TITLE ── */
+  .section-title {
+    font-family: 'Amiri', serif; font-size: 1.35rem; color: var(--gold);
+    margin-bottom: 12px; display: flex; align-items: center; gap: 10px;
+  }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border), transparent); }
+
+  /* ── DAYS GRID ── */
+  .days-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 30px; }
+  @media (max-width: 400px) { .days-grid { grid-template-columns: repeat(5, 1fr); } }
+
+  .day-cell {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 4px; text-align: center; cursor: pointer;
+    transition: all 0.18s; user-select: none;
+  }
+  .day-cell:active { transform: scale(0.93); }
+  .day-cell.selected { border-color: var(--gold); background: var(--card2); box-shadow: 0 0 14px rgba(201,168,76,0.25); }
+  .day-cell.completed { background: linear-gradient(145deg, #112419, #19312a); border-color: var(--green); box-shadow: 0 0 10px rgba(39,174,96,0.18); }
+  .day-cell.completed.selected { border-color: var(--green2); box-shadow: 0 0 18px rgba(46,204,113,0.35); }
+  .day-cell.future { opacity: 0.35; cursor: default; pointer-events: none; }
+  .day-num { font-family: 'Amiri', serif; font-size: 1.2rem; display: block; color: var(--text); }
+  .day-cell.completed .day-num { color: var(--green2); }
+  .day-cell.selected:not(.completed) .day-num { color: var(--gold2); }
+  .day-icon { font-size: 0.65rem; margin-top: 2px; color: var(--border); }
+  .day-cell.completed .day-icon { color: var(--green); }
+
+  /* ── DAY PANEL ── */
+  .day-panel { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px; margin-bottom: 28px; }
+  .day-panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .day-panel-title { font-family: 'Amiri', serif; font-size: 1.3rem; color: var(--gold2); }
+  .day-status-badge { font-size: 0.78rem; font-weight: 700; padding: 5px 12px; border-radius: 20px; border: 1px solid; transition: all 0.3s; }
+  .day-status-badge.done { background: rgba(39,174,96,0.15); border-color: var(--green); color: var(--green2); }
+  .day-status-badge.progress { background: rgba(201,168,76,0.1); border-color: rgba(201,168,76,0.4); color: var(--gold); }
+  .day-status-badge.empty { background: transparent; border-color: var(--border); color: var(--muted); }
+
+  /* ── DHIKR ROWS ── */
+  .panel-dhikr-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 0; border-bottom: 1px solid var(--border);
+  }
+  .panel-dhikr-row:last-child { border-bottom: none; }
+
+  .row-del-btn {
+    width: 28px; height: 28px; flex-shrink: 0;
+    background: none; border: 1px solid var(--border);
+    color: var(--muted); border-radius: 50%; cursor: pointer;
+    font-size: 0.72rem; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; line-height: 1;
+  }
+  .row-del-btn:hover, .row-del-btn:active {
+    color: var(--red); border-color: var(--red); background: rgba(248,81,73,0.1);
+  }
+
+  .dhikr-label { flex: 1; font-size: 0.95rem; font-weight: 600; }
+
+  .dhikr-count {
+    font-size: 0.82rem; color: var(--muted); min-width: 54px; text-align: right;
+  }
+  .dhikr-count.done-text { color: var(--green2); font-weight: 700; }
+
+  /* ── TAP BUTTON ── */
+  .tap-btn {
+    width: 58px; height: 58px; border-radius: 16px;
+    border: 1.5px solid var(--border); background: var(--tap);
+    color: var(--gold2); font-size: 1.7rem; cursor: pointer;
+    user-select: none; transition: all 0.1s;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-weight: 700; position: relative; overflow: hidden;
+    font-family: 'Nunito', sans-serif;
+  }
+  .tap-btn:active { transform: scale(0.85); background: rgba(201,168,76,0.14); border-color: var(--gold); }
+  .tap-btn.goal-done { border-color: var(--green); color: var(--green2); background: rgba(39,174,96,0.1); }
+
+  @keyframes ripple {
+    from { transform: scale(0); opacity: 0.55; }
+    to   { transform: scale(3.5); opacity: 0; }
+  }
+  .ripple-el {
+    position: absolute; width: 30px; height: 30px; border-radius: 50%;
+    background: rgba(201,168,76,0.5); pointer-events: none;
+    animation: ripple 0.4s ease-out forwards; transform-origin: center;
+  }
+
+  /* ── ADD DHIKR BTN (inside panel) ── */
+  .add-row-btn {
+    width: 100%; margin-top: 14px; padding: 10px;
+    background: transparent; border: 1px dashed var(--border);
+    border-radius: 12px; color: var(--muted); font-family: 'Nunito', sans-serif;
+    font-size: 0.88rem; cursor: pointer; transition: all 0.2s;
+  }
+  .add-row-btn:hover { border-color: var(--gold); color: var(--gold); background: rgba(201,168,76,0.04); }
+
+  /* ── NOTES ── */
+  .notes-input {
+    width: 100%; background: var(--card2); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text); padding: 10px 14px;
+    font-family: 'Nunito', sans-serif; font-size: 0.9rem;
+    outline: none; resize: vertical; min-height: 70px;
+    transition: border-color 0.2s; margin-top: 14px;
+  }
+  .notes-input:focus { border-color: var(--gold); }
+
+  /* ── SUMMARY CARDS ── */
+  .dhikr-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 28px; }
+  .dhikr-summary-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+  .dsc-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .dsc-name { font-weight: 700; font-size: 0.92rem; }
+  .dsc-actions { display: flex; gap: 6px; align-items: center; }
+  .goal-badge {
+    background: var(--card2); border: 1px solid var(--border); color: var(--muted);
+    border-radius: 20px; padding: 2px 9px; font-size: 0.7rem; cursor: pointer;
+    font-family: 'Nunito', sans-serif; transition: all 0.2s; white-space: nowrap;
+  }
+  .goal-badge:hover { border-color: var(--gold); color: var(--gold); }
+  .dsc-total { font-family: 'Amiri', serif; font-size: 1.6rem; color: var(--gold2); line-height: 1; margin-bottom: 4px; }
+  .dsc-sub { font-size: 0.72rem; color: var(--muted); }
+
+  /* ── MODAL ── */
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 200; align-items: center; justify-content: center; backdrop-filter: blur(5px); }
+  .overlay.open { display: flex; }
+  .modal { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 28px; width: 90%; max-width: 400px; animation: fadeUp 0.22s ease; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+  .modal h2 { font-family: 'Amiri', serif; font-size: 1.4rem; color: var(--gold2); margin-bottom: 20px; }
+  .fg { margin-bottom: 14px; }
+  .fg label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.8px; }
+  .fg input {
+    width: 100%; background: var(--card2); border: 1px solid var(--border); border-radius: 10px;
+    color: var(--text); padding: 9px 13px; font-family: 'Nunito', sans-serif; font-size: 0.95rem;
+    outline: none; transition: border-color 0.2s;
+  }
+  .fg input:focus { border-color: var(--gold); }
+  .modal-btns { display: flex; gap: 10px; margin-top: 18px; }
+  .btn { flex: 1; padding: 10px; border-radius: 10px; border: none; font-family: 'Nunito', sans-serif; font-size: 0.92rem; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+  .btn-primary { background: linear-gradient(135deg, var(--gold), var(--gold2)); color: #0a0e14; }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-secondary { background: var(--card2); color: var(--muted); border: 1px solid var(--border); }
+  .btn-secondary:hover { color: var(--text); }
+
+  footer { text-align: center; color: var(--muted); font-size: 0.78rem; padding-bottom: 30px; opacity: 0.5; letter-spacing: 1px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span class="moon">☽</span>
+  <h1>Рамадан</h1>
+  <p>Зикры · Истигфар · Трекер дней</p>
+</div>
+
+<div class="container">
+
+  <div class="stats-bar" id="statsBar"></div>
+
+  <div class="section-title">📅 Дни Рамадана</div>
+  <div class="days-grid" id="daysGrid"></div>
+
+  <div class="day-panel" id="dayPanel">
+    <div class="day-panel-header">
+      <div class="day-panel-title" id="panelTitle">День 1</div>
+      <div class="day-status-badge empty" id="statusBadge">—</div>
+    </div>
+    <div id="panelRows"></div>
+    <button class="add-row-btn" onclick="openAddModal()">＋ Добавить зикр</button>
+    <textarea class="notes-input" id="notesInput" placeholder="Заметки..."></textarea>
+  </div>
+
+  <div class="section-title">📿 Итого за Рамадан</div>
+  <div class="dhikr-cards" id="dhikrSummary"></div>
+
+</div>
+
+<footer>بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ</footer>
+
+<!-- ADD DHIKR MODAL -->
+<div class="overlay" id="addModal">
+  <div class="modal">
+    <h2>Новый зикр</h2>
+    <div class="fg">
+      <label>Название</label>
+      <input id="mName" type="text" placeholder="Субханаллах">
+    </div>
+    <div class="fg">
+      <label>Дневная цель</label>
+      <input id="mGoal" type="number" placeholder="100" min="1">
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-secondary" onclick="closeModal('addModal')">Отмена</button>
+      <button class="btn btn-primary" onclick="addDhikr()">Добавить</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT GOAL MODAL -->
+<div class="overlay" id="goalModal">
+  <div class="modal">
+    <h2>Изменить цель</h2>
+    <div class="fg">
+      <label>Дневная цель</label>
+      <input id="gGoal" type="number" min="1">
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-secondary" onclick="closeModal('goalModal')">Отмена</button>
+      <button class="btn btn-primary" onclick="saveGoal()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──
+const STORAGE_KEY = 'ramadan_2025_v3';
+let selectedDay = 1;
+let editingDhikrId = null;
+
+const defaultDhikrs = [
+  { id: 'istigfar', name: 'Истигфар', dailyGoal: 100 },
+];
+
+function getState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch(e) {}
+  return { days: {}, dhikrs: JSON.parse(JSON.stringify(defaultDhikrs)) };
+}
+
+function saveState(s) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+}
+
+// День выполнен когда ВСЕ зикры достигли цели
+function isDayDone(state, day) {
+  if (!state.dhikrs.length) return false;
+  const dd = state.days[day];
+  if (!dd || !dd.dhikrs) return false;
+  return state.dhikrs.every(d => (dd.dhikrs[d.id] || 0) >= d.dailyGoal);
+}
+
+function dayProgress(state, day) {
+  if (!state.dhikrs.length) return 0;
+  const dd = state.days[day];
+  if (!dd || !dd.dhikrs) return 0;
+  const total = state.dhikrs.reduce((s, d) => s + d.dailyGoal, 0);
+  if (!total) return 0;
+  const done = state.dhikrs.reduce((s, d) => s + Math.min(dd.dhikrs[d.id] || 0, d.dailyGoal), 0);
+  return done / total;
+}
+
+// ── ДАТЫ ──
+const RAMADAN_START = new Date('2025-03-01T00:00:00');
+
+function getTodayDay() {
+  const now = new Date(); now.setHours(0, 0, 0, 0);
+  const diff = Math.floor((now - RAMADAN_START) / 86400000) + 1;
+  return Math.max(1, Math.min(30, diff));
+}
+
+// ── RENDER ──
+function render() {
+  renderStats();
+  renderDaysGrid();
+  renderDayPanel();
+  renderSummary();
+}
+
+function renderStats() {
+  const state = getState();
+  let doneDays = 0, totalZikr = 0;
+  for (let d = 1; d <= 30; d++) {
+    if (isDayDone(state, d)) doneDays++;
+    const dd = state.days[d];
+    if (dd && dd.dhikrs) totalZikr += Object.values(dd.dhikrs).reduce((a, b) => a + b, 0);
+  }
+  document.getElementById('statsBar').innerHTML = `
+    <div class="stat-card">
+      <span class="stat-num">${doneDays}</span>
+      <div class="stat-label">Дней готово</div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-num">${30 - doneDays}</span>
+      <div class="stat-label">Осталось</div>
+    </div>
+    <div class="stat-card">
+      <span class="stat-num">${totalZikr.toLocaleString()}</span>
+      <div class="stat-label">Зикров всего</div>
+    </div>
+  `;
+}
+
+function renderDaysGrid() {
+  const state = getState();
+  const todayDay = getTodayDay();
+  let html = '';
+  for (let day = 1; day <= 30; day++) {
+    const future = day > todayDay;
+    const done = isDayDone(state, day);
+    const sel = selectedDay === day;
+    const cls = ['day-cell', done ? 'completed' : '', sel ? 'selected' : '', future ? 'future' : ''].filter(Boolean).join(' ');
+    html += `<div class="${cls}" onclick="selectDay(${day})">
+      <span class="day-num">${day}</span>
+      <div class="day-icon">${done ? '✓' : '·'}</div>
+    </div>`;
+  }
+  document.getElementById('daysGrid').innerHTML = html;
+}
+
+function renderDayPanel() {
+  const state = getState();
+  const dd = state.days[selectedDay] || {};
+  const done = isDayDone(state, selectedDay);
+  const pct = Math.round(dayProgress(state, selectedDay) * 100);
+
+  document.getElementById('panelTitle').textContent = `День ${selectedDay}`;
+
+  const badge = document.getElementById('statusBadge');
+  if (done) {
+    badge.textContent = '✓ Выполнен';
+    badge.className = 'day-status-badge done';
+  } else if (pct > 0) {
+    badge.textContent = `${pct}%`;
+    badge.className = 'day-status-badge progress';
+  } else {
+    badge.textContent = 'Не начат';
+    badge.className = 'day-status-badge empty';
+  }
+
+  document.getElementById('panelRows').innerHTML = state.dhikrs.map(d => {
+    const count = (dd.dhikrs && dd.dhikrs[d.id]) || 0;
+    const goalDone = count >= d.dailyGoal;
+    return `
+      <div class="panel-dhikr-row">
+        <button class="row-del-btn" data-del="${d.id}" title="Удалить">✕</button>
+        <div class="dhikr-label">${d.name}</div>
+        <div class="dhikr-count ${goalDone ? 'done-text' : ''}">${count}/${d.dailyGoal}</div>
+        <button class="tap-btn ${goalDone ? 'goal-done' : ''}" data-tap="${d.id}">${goalDone ? '✓' : '+'}</button>
+      </div>`;
+  }).join('');
+
+  // Вешаем обработчики напрямую на кнопки
+  document.querySelectorAll('.row-del-btn').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      deleteDhikr(this.dataset.del);
+    });
+  });
+  document.querySelectorAll('.tap-btn').forEach(btn => {
+    const id = btn.dataset.tap;
+    btn.addEventListener('touchstart', function(e) { e.preventDefault(); tapById(id, this); }, { passive: false });
+    btn.addEventListener('click', function(e) { tapById(id, this); });
+  });
+
+  const notesEl = document.getElementById('notesInput');
+  notesEl.value = dd.notes || '';
+  notesEl.oninput = () => {
+    const s = getState();
+    if (!s.days[selectedDay]) s.days[selectedDay] = {};
+    s.days[selectedDay].notes = notesEl.value;
+    saveState(s);
+  };
+}
+
+function renderSummary() {
+  const state = getState();
+  if (!state.dhikrs.length) {
+    document.getElementById('dhikrSummary').innerHTML = `<p style="color:var(--muted);font-size:0.88rem;">Нет зикров. Добавьте через панель дня.</p>`;
+    return;
+  }
+  document.getElementById('dhikrSummary').innerHTML = state.dhikrs.map(d => {
+    let total = 0;
+    for (let day = 1; day <= 30; day++) {
+      const dd = state.days[day];
+      if (dd && dd.dhikrs) total += (dd.dhikrs[d.id] || 0);
+    }
+    return `<div class="dhikr-summary-card">
+      <div class="dsc-header">
+        <div class="dsc-name">${d.name}</div>
+        <div class="dsc-actions">
+          <button class="goal-badge" onclick="openGoalModal('${d.id}')">цель: ${d.dailyGoal}</button>
+        </div>
+      </div>
+      <div class="dsc-total">${total.toLocaleString()}</div>
+      <div class="dsc-sub">из ${(d.dailyGoal * 30).toLocaleString()} возможных</div>
+    </div>`;
+  }).join('');
+}
+
+// ── ACTIONS ──
+function selectDay(day) {
+  if (day > getTodayDay()) return;
+  selectedDay = day;
+  render();
+  document.getElementById('dayPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+let lastTap = {};
+function tapById(dhikrId, btn) {
+  const now = Date.now();
+  if (lastTap[dhikrId] && now - lastTap[dhikrId] < 80) return;
+  lastTap[dhikrId] = now;
+
+  const r = document.createElement('div');
+  r.className = 'ripple-el';
+  btn.appendChild(r);
+  setTimeout(() => r.remove(), 450);
+
+  const state = getState();
+  if (!state.days[selectedDay]) state.days[selectedDay] = {};
+  if (!state.days[selectedDay].dhikrs) state.days[selectedDay].dhikrs = {};
+  state.days[selectedDay].dhikrs[dhikrId] = (state.days[selectedDay].dhikrs[dhikrId] || 0) + 1;
+  saveState(state);
+  render();
+}
+
+function deleteDhikr(id) {
+  const state = getState();
+  state.dhikrs = state.dhikrs.filter(d => d.id !== id);
+  saveState(state);
+  render();
+}
+
+function openAddModal() {
+  document.getElementById('mName').value = '';
+  document.getElementById('mGoal').value = '';
+  document.getElementById('addModal').classList.add('open');
+  setTimeout(() => document.getElementById('mName').focus(), 150);
+}
+
+function addDhikr() {
+  const name = document.getElementById('mName').value.trim();
+  const goal = parseInt(document.getElementById('mGoal').value) || 100;
+  if (!name) return;
+  const state = getState();
+  state.dhikrs.push({ id: 'c_' + Date.now(), name, dailyGoal: goal });
+  saveState(state);
+  closeModal('addModal');
+  render();
+}
+
+function openGoalModal(id) {
+  editingDhikrId = id;
+  const state = getState();
+  const d = state.dhikrs.find(x => x.id === id);
+  document.getElementById('gGoal').value = d ? d.dailyGoal : 100;
+  document.getElementById('goalModal').classList.add('open');
+  setTimeout(() => document.getElementById('gGoal').focus(), 150);
+}
+
+function saveGoal() {
+  const goal = parseInt(document.getElementById('gGoal').value) || 100;
+  const state = getState();
+  const d = state.dhikrs.find(x => x.id === editingDhikrId);
+  if (d) d.dailyGoal = goal;
+  saveState(state);
+  closeModal('goalModal');
+  render();
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+document.querySelectorAll('.overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+
+// ── INIT ──
+selectedDay = getTodayDay();
+render();
+</script>
+</body>
+</html>
